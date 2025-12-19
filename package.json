@@ -1,0 +1,53 @@
+{
+  "name": "linkedin-profile-monitor",
+  "version": "1.0.0",
+  "description": "Automated LinkedIn profile monitoring system with Supabase integration",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "setup": "node scripts/setup.js",
+    "manual": "node src/manual-process.js",
+    "extract:all": "node scripts/extract-all-profiles.js",
+    "extract:single": "node scripts/extract-via-chrome.js",
+    "test": "node src/test-processor.js",
+    "test:db": "node src/test-database.js",
+    "test:config": "node src/test-config.js",
+    "test:all": "npm run test:config && npm run test:db && npm run test",
+    "dashboard": "node src/dashboard-server.js",
+    "launcher": "node launcher.js",
+    "dev": "nodemon src/app.js",
+    "weekly": "npm run extract:all && npm run manual",
+    "process-week": "node scripts/process-week-unified.js",
+    "validate-week": "node scripts/validate-week-data.js",
+    "weekly:auto": "node scripts/process-week-unified.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.38.0",
+    "chalk": "^4.1.2",
+    "chokidar": "^3.5.3",
+    "chrome-remote-interface": "^0.33.3",
+    "cors": "^2.8.5",
+    "csv-parser": "^3.2.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "inquirer": "^8.2.6",
+    "moment": "^2.29.4",
+    "node-cron": "^3.0.2",
+    "papaparse": "^5.4.1",
+    "playwright": "^1.56.1",
+    "puppeteer-core": "^24.29.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": [
+    "linkedin",
+    "automation",
+    "monitoring",
+    "supabase",
+    "dashboard"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

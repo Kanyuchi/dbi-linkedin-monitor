@@ -1,0 +1,65 @@
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Logs
+logs/
+*.log
+
+# Downloaded LinkedIn Data
+profile_downloads/*.csv
+profile_downloads/*.xlsx
+profile_downloads/*.json
+!profile_downloads/.gitkeep
+
+# Weekly Follower Data
+weekly_follower_data/*.json
+!weekly_follower_data/.gitkeep
+
+# Archive Folders
+archive/
+master_backups/
+database/
+
+# Dashboard Source (Netlify hosted separately)
+dashboard-source/
+
+# Temporary Files
+*.tmp
+*.temp
+nul
+.DS_Store
+Thumbs.db
+
+# IDE/Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS Files
+.DS_Store
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Desktop.ini
+
+# Claude Code
+.claude/
+
+# Testing
+coverage/
+.nyc_output/
+
+# Build
+dist/
+build/

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Upload to Supabase</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #00ff00;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        button {
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        button:hover { background: #00cc00; }
+        button:disabled { background: #666; cursor: not-allowed; }
+        .log {
+            background: #000;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .success { color: #00ff00; }
+        .error { color: #ff0000; }
+        .info { color: #ffff00; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Upload DBI LinkedIn Data to Supabase</h1>
+
+        <button id="btnUpload" onclick="uploadData()">▶️ Upload All 11 Profiles</button>
+        <button id="btnRemoveLeif" onclick="removeLeif()">🗑️ Remove Leif Knape</button>
+        <button id="btnCheck" onclick="checkData()">🔍 Check Current Data</button>
+
+        <div class="log" id="log">
+            <div class="info">Ready to upload. Click a button to start.</div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://zzyjzrozmxxzuotlsjnz.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6eWp6cm96bXh4enVvdGxzam56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI4MjE3NDIsImV4cCI6MjA1ODM5Nzc0Mn0.WlAEH04C67jgZ-SQfwJLXfTp5aXqZUGMTQckujj7u10';
+
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = type;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        async function removeLeif() {
+            log('🗑️ Removing Leif Knape from database...', 'info');
+
+            try {
+                // Remove from linkedin_metrics
+                const { error: metricsError } = await supabase
+                    .from('linkedin_metrics')
+                    .delete()
+                    .ilike('profile_name', '%leif%knape%');
+
+                if (metricsError) throw metricsError;
+
+                log('✅ Leif Knape removed from linkedin_metrics', 'success');
+
+                // Remove from linkedin_data
+                const { error: dataError } = await supabase
+                    .from('linkedin_data')
+                    .delete()
+                    .ilike('manager_id', '%leif%');
+
+                if (dataError) throw dataError;
+
+                log('✅ Leif Knape removed from linkedin_data', 'success');
+                log('✅ Cleanup complete!', 'success');
+
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function checkData() {
+            log('🔍 Checking current database...', 'info');
+
+            try {
+                const { data, error } = await supabase
+                    .from('linkedin_metrics')
+                    .select('profile_name, followers, date')
+                    .order('date', { ascending: false })
+                    .limit(20);
+
+                if (error) throw error;
+
+                const uniqueProfiles = [...new Set(data.map(d => d.profile_name))];
+                log(`📊 Found ${uniqueProfiles.length} unique profiles:`, 'info');
+                uniqueProfiles.forEach(name => log(`   - ${name}`, 'info'));
+
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function uploadData() {
+            document.getElementById('btnUpload').disabled = true;
+            log('🚀 Starting upload process...', 'info');
+
+            // Data from October 27, 2025 extraction
+            const metrics = [
+                {"profile_id":"rasmus-beck","profile_name":"Rasmus C. Beck","followers":7616,"date":"2025-10-27","total_posts":2,"total_engagement":79,"avg_engagement":40},
+                {"profile_id":"marc-haenig","profile_name":"Marc Oliver Hänig","followers":3583,"date":"2025-10-27","total_posts":1,"total_engagement":46,"avg_engagement":46},
+                {"profile_id":"niklas-becker","profile_name":"Niklas Becker","followers":2053,"date":"2025-10-27","total_posts":1,"total_engagement":28,"avg_engagement":28},
+                {"profile_id":"joyce-juppien","profile_name":"Joyce (Franke) Juppien","followers":935,"date":"2025-10-27","total_posts":1,"total_engagement":43,"avg_engagement":43},
+                {"profile_id":"sabine-rottmann","profile_name":"Sabine Rottmann","followers":1109,"date":"2025-10-27","total_posts":1,"total_engagement":5,"avg_engagement":5},
+                {"profile_id":"jan-tiemann","profile_name":"Jan Tiemann","followers":1730,"date":"2025-10-27","total_posts":1,"total_engagement":51,"avg_engagement":51},
+                {"profile_id":"dominik-bartz","profile_name":"Dominik Bartz","followers":1076,"date":"2025-10-27","total_posts":1,"total_engagement":25,"avg_engagement":25},
+                {"profile_id":"boerje-wichert","profile_name":"Börje Wichert","followers":1699,"date":"2025-10-27","total_posts":1,"total_engagement":9,"avg_engagement":9},
+                {"profile_id":"klaus-wulfert","profile_name":"Klaus Wulfert","followers":432,"date":"2025-10-27","total_posts":1,"total_engagement":27,"avg_engagement":27},
+                {"profile_id":"claudia-beckmann","profile_name":"Claudia Beckmann","followers":351,"date":"2025-10-27","total_posts":1,"total_engagement":24,"avg_engagement":24},
+                {"profile_id":"tatenda-kondo","profile_name":"Tatenda Kondo","followers":236,"date":"2025-10-27","total_posts":1,"total_engagement":16,"avg_engagement":16}
+            ];
+
+            try {
+                log(`📤 Uploading ${metrics.length} profiles...`, 'info');
+
+                for (const metric of metrics) {
+                    try {
+                        // Check if exists
+                        const { data: existing } = await supabase
+                            .from('linkedin_metrics')
+                            .select('id')
+                            .eq('profile_id', metric.profile_id)
+                            .eq('date', metric.date)
+                            .single();
+
+                        if (existing) {
+                            // Update
+                            const { error } = await supabase
+                                .from('linkedin_metrics')
+                                .update(metric)
+                                .eq('id', existing.id);
+
+                            if (error) throw error;
+                            log(`   ✅ Updated: ${metric.profile_name}`, 'success');
+                        } else {
+                            // Insert
+                            const { error } = await supabase
+                                .from('linkedin_metrics')
+                                .insert(metric);
+
+                            if (error) throw error;
+                            log(`   ✅ Inserted: ${metric.profile_name}`, 'success');
+                        }
+                    } catch (err) {
+                        log(`   ❌ Failed: ${metric.profile_name} - ${err.message}`, 'error');
+                    }
+                }
+
+                log('✅ Upload complete!', 'success');
+                log('🌐 Refresh your dashboard: https://dbilpd.netlify.app', 'info');
+
+            } catch (error) {
+                log(`❌ Upload failed: ${error.message}`, 'error');
+            }
+
+            document.getElementById('btnUpload').disabled = false;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBI LinkedIn Performance Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card h3 {
+            color: #7f8c8d;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .stat-card .value {
+            color: #2c3e50;
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .change {
+            color: #27ae60;
+            font-size: 14px;
+        }
+
+        .stat-card .change.negative {
+            color: #e74c3c;
+        }
+
+        .profiles-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .profiles-section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .profile-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .profile-card:hover {
+            background: #e9ecef;
+        }
+
+        .profile-info h3 {
+            color: #2c3e50;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .profile-info p {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .profile-stats {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .profile-stat {
+            text-align: center;
+        }
+
+        .profile-stat .label {
+            color: #7f8c8d;
+            font-size: 12px;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .profile-stat .value {
+            color: #2c3e50;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: white;
+            font-size: 18px;
+        }
+
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+
+        .refresh-btn:hover {
+            background: #5568d3;
+        }
+
+        .last-updated {
+            color: white;
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 DBI LinkedIn Performance Dashboard</h1>
+            <p>Duisburg Business & Innovation - Team LinkedIn Analytics</p>
+            <button class="refresh-btn" onclick="loadDashboard()">🔄 Refresh Data</button>
+        </div>
+
+        <div id="loading" class="loading">Loading dashboard data...</div>
+        <div id="error" class="error" style="display: none;"></div>
+
+        <div id="stats" class="stats-grid" style="display: none;"></div>
+        <div id="profiles" class="profiles-section" style="display: none;"></div>
+
+        <div class="last-updated" id="lastUpdated"></div>
+    </div>
+
+    <script>
+        // Supabase configuration - UPDATE THESE WITH YOUR CREDENTIALS
+        const SUPABASE_URL = 'https://zzyjzrozmxxzuotlsjnz.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6eWp6cm96bXh4enVvdGxzam56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI4MjE3NDIsImV4cCI6MjA1ODM5Nzc0Mn0.WlAEH04C67jgZ-SQfwJLXfTp5aXqZUGMTQckujj7u10';
+
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        async function loadDashboard() {
+            try {
+                document.getElementById('loading').style.display = 'block';
+                document.getElementById('error').style.display = 'none';
+                document.getElementById('stats').style.display = 'none';
+                document.getElementById('profiles').style.display = 'none';
+
+                // Load latest metrics from linkedin_metrics table
+                const { data: metrics, error: metricsError } = await supabase
+                    .from('linkedin_metrics')
+                    .select('*')
+                    .order('date', { ascending: false })
+                    .limit(50);
+
+                if (metricsError) throw metricsError;
+
+                // Get unique profiles from latest extraction date
+                const latestDate = metrics[0]?.date;
+                const latestMetrics = metrics.filter(m => m.date === latestDate);
+
+                // Get previous week's data for comparison
+                const uniqueDates = [...new Set(metrics.map(m => m.date))].sort().reverse();
+                const previousDate = uniqueDates[1];
+                const previousMetrics = metrics.filter(m => m.date === previousDate);
+
+                // Calculate totals
+                const totalFollowers = latestMetrics.reduce((sum, m) => sum + (m.followers || 0), 0);
+                const totalProfiles = latestMetrics.length;
+
+                // Calculate weekly change
+                const previousFollowers = previousMetrics.reduce((sum, m) => sum + (m.followers || 0), 0);
+                const weeklyFollowerChange = totalFollowers - previousFollowers;
+
+                // Calculate total engagement
+                const totalEngagement = latestMetrics.reduce((sum, m) =>
+                    sum + (m.total_engagement || 0), 0);
+
+                // Display stats
+                displayStats({
+                    totalProfiles,
+                    totalFollowers,
+                    weeklyFollowerChange,
+                    totalEngagement,
+                    lastUpdated: latestDate
+                });
+
+                // Display profiles with engagement metrics
+                displayProfiles(latestMetrics, previousMetrics);
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('stats').style.display = 'grid';
+                document.getElementById('profiles').style.display = 'block';
+
+                document.getElementById('lastUpdated').textContent =
+                    `Last updated: ${new Date(latestDate).toLocaleDateString('en-US', {
+                        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                    })}`;
+
+            } catch (error) {
+                console.error('Dashboard error:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').textContent =
+                    `Error loading dashboard: ${error.message}. Please check console for details.`;
+            }
+        }
+
+        function displayStats(stats) {
+            const statsHtml = `
+                <div class="stat-card">
+                    <h3>Total Profiles</h3>
+                    <div class="value">${stats.totalProfiles}</div>
+                    <div class="change">DBI Team Members</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Followers</h3>
+                    <div class="value">${stats.totalFollowers.toLocaleString()}</div>
+                    <div class="change ${stats.weeklyFollowerChange >= 0 ? '' : 'negative'}">
+                        ${stats.weeklyFollowerChange >= 0 ? '+' : ''}${stats.weeklyFollowerChange} this week
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Engagement</h3>
+                    <div class="value">${(stats.totalEngagement || 0).toLocaleString()}</div>
+                    <div class="change">Likes, Comments, Shares</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Last Updated</h3>
+                    <div class="value">${new Date(stats.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
+                    <div class="change">Week ${getWeekNumber(new Date(stats.lastUpdated))}</div>
+                </div>
+            `;
+            document.getElementById('stats').innerHTML = statsHtml;
+        }
+
+        function displayProfiles(latestMetrics, previousMetrics) {
+            const profilesHtml = `
+                <h2>📊 Team Performance</h2>
+                ${latestMetrics
+                    .sort((a, b) => (b.followers || 0) - (a.followers || 0))
+                    .map(metric => {
+                        const previousMetric = previousMetrics.find(p =>
+                            p.profile_id === metric.profile_id ||
+                            p.profile_name === metric.profile_name
+                        );
+                        const followerChange = (metric.followers || 0) - (previousMetric?.followers || 0);
+
+                        return `
+                            <div class="profile-card">
+                                <div class="profile-info">
+                                    <h3>${metric.profile_name}</h3>
+                                    <p>${metric.total_posts || 0} posts | ${(metric.total_engagement || 0).toLocaleString()} total engagement</p>
+                                </div>
+                                <div class="profile-stats">
+                                    <div class="profile-stat">
+                                        <span class="label">Followers</span>
+                                        <span class="value">${(metric.followers || 0).toLocaleString()}</span>
+                                    </div>
+                                    <div class="profile-stat">
+                                        <span class="label">This Week</span>
+                                        <span class="value" style="color: ${followerChange >= 0 ? '#27ae60' : '#e74c3c'}">
+                                            ${followerChange >= 0 ? '+' : ''}${followerChange}
+                                        </span>
+                                    </div>
+                                    <div class="profile-stat">
+                                        <span class="label">Avg Engagement</span>
+                                        <span class="value">${Math.round(metric.avg_engagement || 0)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+            `;
+            document.getElementById('profiles').innerHTML = profilesHtml;
+        }
+
+        function getWeekNumber(date) {
+            const d = new Date(date);
+            d.setHours(0, 0, 0, 0);
+            d.setDate(d.getDate() + 4 - (d.getDay() || 7));
+            const yearStart = new Date(d.getFullYear(), 0, 1);
+            return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        }
+
+        // Load dashboard on page load
+        window.addEventListener('DOMContentLoaded', loadDashboard);
+    </script>
+</body>
+</html>
